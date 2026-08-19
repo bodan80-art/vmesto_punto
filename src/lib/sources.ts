@@ -597,7 +597,7 @@ check("смешанные знаки",      Layout.flip("mail.ru"),  "ьфшд.�
 for pair in Layout.pairs {
     let ru = Layout.flip(pair.en)
     let back = Layout.flip(ru)
-    check("симметрия \\(pair.en)→\\(ru)→\\(back)", back, pair.en)
+    check("симметрия \\(pair.en) → \\(ru) → \\(back)", back, pair.en)
 }
 
 print("\\nИтого: \\(passed) пройдено, \\(failed) провалено")

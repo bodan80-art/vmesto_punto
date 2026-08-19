@@ -3,20 +3,90 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="LayoutFlip — невидимая фоновая утилита для macOS: ⌘⌥ конвертирует последнее набранное слово в противоположную раскладку. Живое демо и полный исходник." />
-    <title>LayoutFlip — ⌘⌥ переключатель раскладки для macOS</title>
+    <meta name="description" content="LayoutFlip — невидимая фоновая утилита для macOS и Windows 11: хоткей конвертирует последнее набранное слово в противоположную раскладку. Живое демо, готовый файл программы и полный исходник." />
+    <title>LayoutFlip — ⌘⌥ переключатель раскладки</title>
+    <!-- Шрифты грузятся неблокирующе: страница рисуется сразу даже без сети -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800;900&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800;900&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <style>
       html, body { margin: 0; background-color: #0d1311; }
+      #boot {
+        min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        font-family: "Golos Text", "Segoe UI", system-ui, sans-serif; color: #c6d5cc;
+        padding: 24px; box-sizing: border-box; text-align: center;
+      }
+      #boot .card {
+        max-width: 560px; border: 1px solid #2b3d36; border-radius: 12px;
+        background: #101815; padding: 28px 32px;
+      }
+      #boot h1 { font-size: 18px; margin: 0 0 10px; color: #e9f1ea; letter-spacing: 0.02em; }
+      #boot p { font-size: 14px; line-height: 1.6; margin: 0 0 10px; color: #a3b7ac; }
+      #boot code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; color: #ffb454; }
+      #boot .spin {
+        width: 14px; height: 14px; border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 8px;
+        border: 2px solid #2b3d36; border-top-color: #ffb454; animation: bootspin 0.8s linear infinite;
+      }
+      @keyframes bootspin { to { transform: rotate(360deg); } }
     </style>
+    <script>
+      // Поверхность ошибок: ни одна ошибка не остаётся невидимой —
+      // всё, что упадёт до или вместо React, будет написано прямо на странице.
+      (function () {
+        var shown = false;
+        function show(title, detail) {
+          var boot = document.getElementById("boot");
+          if (!boot || shown) return;
+          shown = true;
+          boot.innerHTML =
+            '<div class="card">' +
+            "<h1>" + title + "</h1>" +
+            "<p>" + detail + "</p>" +
+            '<p><button onclick="location.reload()" style="cursor:pointer;border:0;border-radius:8px;background:#ffb454;color:#080d0b;font:600 13px/1 sans-serif;padding:10px 18px;">Обновить страницу</button></p>' +
+            "</div>";
+        }
+        window.addEventListener("error", function (e) {
+          show("Страница споткнулась при загрузке", "Ошибка: <code>" + (e.message || "unknown") + "</code><br>Файл: <code>" + (e.filename || "-") + "</code>");
+        });
+        window.addEventListener("unhandledrejection", function (e) {
+          show("Необработанный промис", "<code>" + String(e.reason) + "</code>");
+        });
+        setTimeout(function () {
+          var boot = document.getElementById("boot");
+          if (boot && !shown) {
+            var ran = window.__LF_JS_RAN;
+            show(
+              ran ? "Бандл выполнен, но приложение не дорисовалось" : "Скрипт страницы не запустился за 8 секунд",
+              ran
+                ? "React стартовал, но что-то прервало отрисовку. Загляните в консоль (F12) и обновите страницу."
+                : "Предпросмотр, вероятно, заблокировал загрузку скрипта или сеть. Откройте страницу в новой вкладке или обновите её."
+            );
+          }
+        }, 8000);
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Заглушка загрузки: исчезает, когда React отрисует приложение -->
+      <div id="boot">
+        <div class="card">
+          <h1><span class="spin"></span>LayoutFlip загружается…</h1>
+          <p>Если эта надпись не пропадает несколько секунд — значит, окружение не даёт выполнить скрипт страницы.</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
