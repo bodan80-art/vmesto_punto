@@ -24,6 +24,22 @@ type LayoutId = "ru" | "en";
 const SAMPLES = ["ghbdtn", "привет", "rfr ltkf", "cnhfyysq", "ЙЦУКЕН"];
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+// В песочницах iframe localStorage может быть запрещён — не даём странице упасть.
+function storageGet(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function storageSet(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* приватный режим / песочница — просто не сохранится */
+  }
+}
+
 let logId = 1;
 
 // ---------- тихий «щелчок» на WebAudio (как Tink в macOS) ----------
@@ -57,9 +73,9 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
   const [log, setLog] = useState<LogEntry[]>([]);
   const [flash, setFlash] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [soundOn, setSoundOn] = useState(() => localStorage.getItem("lf:sound") !== "0");
-  const [retypeOn, setRetypeOn] = useState(() => localStorage.getItem("lf:retype") !== "0");
-  const [autoSwitch, setAutoSwitch] = useState(() => localStorage.getItem("lf:autoswitch") !== "0");
+  const [soundOn, setSoundOn] = useState(() => storageGet("lf:sound") !== "0");
+  const [retypeOn, setRetypeOn] = useState(() => storageGet("lf:retype") !== "0");
+  const [autoSwitch, setAutoSwitch] = useState(() => storageGet("lf:autoswitch") !== "0");
   const [layout, setLayout] = useState<LayoutId | null>(null);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const animToken = useRef(0);

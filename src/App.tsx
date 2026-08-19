@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import MenuBar from "./components/MenuBar";
 import Keyboard from "./components/Keyboard";
 import Demo from "./components/Demo";
@@ -162,7 +162,39 @@ const PLATFORMS: PlatformDef[] = [
   },
 ];
 
-export default function App() {
+/** Страховка от «белой страницы»: любая ошибка рендера показывает понятную панель. */
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-ink-900 px-6">
+          <div className="max-w-lg rounded-xl border border-ember-400/40 bg-ink-850 p-8 text-center">
+            <p className="font-display text-xl font-bold text-mist-100">Страница споткнулась</p>
+            <p className="mt-3 text-sm text-mist-400 leading-relaxed">
+              Что-то пошло не так при отрисовке. Обновите страницу — обычно это лечится перезагрузкой.
+            </p>
+            <p className="mt-4 font-mono text-[11px] text-mist-500 break-all">{String(this.state.error)}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-6 rounded-lg bg-brass-400 px-5 py-2.5 text-sm font-bold text-ink-950 hover:bg-brass-300 transition-colors"
+            >
+              Обновить страницу
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppInner() {
   const [paused, setPaused] = useState(false);
   const [flipCount, setFlipCount] = useState(readCount);
   const [resetToken, setResetToken] = useState(0);
@@ -240,5 +272,13 @@ export default function App() {
 
       <Footer />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppInner />
+    </ErrorBoundary>
   );
 }
