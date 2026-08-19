@@ -13,6 +13,7 @@ import Footer from "./components/Footer";
 import Reveal from "./components/Reveal";
 import SectionHead from "./components/SectionHead";
 import { EXAMPLES } from "./lib/layout";
+import { downloadMacApp } from "./lib/appBundle";
 
 const COUNT_KEY = "layoutflip-count";
 
@@ -67,25 +68,30 @@ function Hero({ lastKey }: { lastKey: string | null }) {
           </Reveal>
           <Reveal delay={260}>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <a
-                href="#demo"
+              <button
+                onClick={() => void downloadMacApp()}
                 className="group inline-flex items-center gap-2.5 rounded-lg bg-brass-400 px-6 py-3.5 font-semibold text-ink-950 transition-all hover:bg-brass-300 hover:-translate-y-0.5 active:translate-y-0 shadow-[0_10px_30px_rgba(255,180,84,0.28)]"
               >
-                Попробовать прямо здесь
                 <svg className="transition-transform group-hover:translate-y-0.5" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2" />
+                  <path d="M2.5 13.5h11" />
+                </svg>
+                Скачать LayoutFlip.app
+              </button>
+              <a
+                href="#demo"
+                className="inline-flex items-center gap-2.5 rounded-lg border border-ink-600 px-6 py-3.5 font-medium text-mist-200 transition-all hover:border-jade-500/60 hover:text-jade-300 hover:-translate-y-0.5 active:translate-y-0"
+              >
+                Попробовать прямо здесь
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M8 2.5v10M4 9l4 4 4-4" />
                 </svg>
               </a>
-              <a
-                href="#code"
-                className="inline-flex items-center gap-2.5 rounded-lg border border-ink-600 px-6 py-3.5 font-medium text-mist-200 transition-all hover:border-jade-500/60 hover:text-jade-300 hover:-translate-y-0.5 active:translate-y-0"
-              >
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m5.5 4.5-3.5 3.5 3.5 3.5M10.5 4.5l3.5 3.5-3.5 3.5" />
-                </svg>
-                Исходник на Swift
-              </a>
             </div>
+            <p className="mt-3 text-[12.5px] text-mist-500">
+              Готовый файл программы: перетащить в «Программы» → запустить → забыть.{" "}
+              <a href="#install" className="text-mist-300 underline decoration-ink-600 underline-offset-4 hover:text-brass-300 transition-colors">Версия для Windows 11</a>
+            </p>
           </Reveal>
           <Reveal delay={340}>
             <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { downloadMacApp } from "../lib/appBundle";
 
 interface MenuBarProps {
   paused: boolean;
@@ -95,11 +96,23 @@ export default function MenuBar({ paused, onTogglePause, onResetStats }: MenuBar
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
-          <span className="hidden sm:flex items-center gap-1" title="Глобальный хоткей утилиты">
+          <button
+            onClick={() => void downloadMacApp()}
+            title="Скачать готовый файл программы LayoutFlip.app для Mac"
+            className="group flex items-center gap-1.5 rounded-md bg-brass-400 px-2.5 py-1 text-[12px] font-bold text-ink-950 hover:bg-brass-300 active:translate-y-px transition-all shadow-[0_4px_14px_rgba(255,180,84,0.3)]"
+          >
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2" />
+              <path d="M2.5 13.5h11" />
+            </svg>
+            <span className="hidden sm:inline">Скачать .app</span>
+            <span className="sm:hidden">.app</span>
+          </button>
+          <span className="hidden md:flex items-center gap-1" title="Глобальный хоткей утилиты">
             <kbd className="kbd">⌘</kbd>
             <kbd className="kbd">⌥</kbd>
           </span>
-          <span className="hidden lg:flex items-center gap-1.5 font-mono text-[11px] text-mist-400">
+          <span className="hidden xl:flex items-center gap-1.5 font-mono text-[11px] text-mist-400">
             <span className={`inline-block w-1.5 h-1.5 rounded-full ${paused ? "bg-brass-400" : "bg-jade-400 pulse-dot"}`} />
             {paused ? "пауза" : "перехват активен"}
           </span>
