@@ -42,6 +42,13 @@ const ICONS = {
       <path d="m9 14 2.2 2.2L15.5 12" />
     </svg>
   ),
+  globe: (
+    <svg width="26" height="26" viewBox="0 0 24 24" {...stroke}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17" />
+      <path d="M12 3.5c2.6 2.3 4 5.2 4 8.5s-1.4 6.2-4 8.5c-2.6-2.3-4-5.2-4-8.5s1.4-6.2 4-8.5Z" />
+    </svg>
+  ),
 };
 
 const STEPS: Array<{ icon: keyof typeof ICONS; title: string; text: string; code: string }> = [
@@ -75,6 +82,12 @@ const STEPS: Array<{ icon: keyof typeof ICONS; title: string; text: string; code
     text: "⌘V заменяет выделенное слово на конвертированное. Затем утилита возвращает в буфер обмена то, что вы копировали до неё, — ваш клипборд остаётся нетронутым.",
     code: "pasteboard.setString(savedString)",
   },
+  {
+    icon: "globe",
+    title: "Переключаем раскладку ввода",
+    text: "После конвертации утилита активирует раскладку, в которую был переворот: после EN→RU — Русскую, после RU→EN — English (ABC/US). То же, что нажать ⌃Space, только автоматически: дальнейший набор идёт уже в новой раскладке. Выключается одной галочкой в настройках.",
+    code: "TISSelectInputSource(targetSource)",
+  },
 ];
 
 export default function HowItWorks() {
@@ -82,8 +95,8 @@ export default function HowItWorks() {
     <section id="how" className="scroll-mt-24">
       <SectionHead
         index="02"
-        title="Пять шагов за 200 миллисекунд"
-        lead="Никакой магии — только штатные механизмы macOS: строка меню, глобальные события клавиатуры, синтез нажатий и таблица соответствия клавиш."
+        title="Шесть шагов за 250 миллисекунд"
+        lead="Никакой магии — только штатные механизмы macOS: строка меню, глобальные события клавиатуры, синтез нажатий, таблица соответствия клавиш и системный выбор источника ввода."
       />
       <ol className="relative space-y-4 sm:space-y-5">
         <span className="absolute left-[27px] sm:left-[31px] top-4 bottom-6 w-px border-l border-dashed border-ink-600" aria-hidden="true" />

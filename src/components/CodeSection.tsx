@@ -14,7 +14,7 @@ interface FileDef {
 
 const FILES: FileDef[] = [
   { name: "Layout.swift", lang: "swift", code: LAYOUT_SWIFT, hint: "чистое ядро — покрыто тестами" },
-  { name: "main.swift", lang: "swift", code: SWIFT_SOURCE, hint: "настройки, хоткей, звук, «квик-квик»" },
+  { name: "main.swift", lang: "swift", code: SWIFT_SOURCE, hint: "настройки, хоткей, звук, «квик-квик», смена раскладки" },
   { name: "Info.plist", lang: "xml", code: PLIST_SOURCE, hint: "иконка → ярлык в Launchpad" },
   { name: "build.sh", lang: "sh", code: BUILD_SOURCE, hint: "тесты + сборка .app из терминала" },
   { name: "Tests.swift", lang: "swift", code: TESTS_SOURCE, hint: "44 юнит-теста, без XCTest" },

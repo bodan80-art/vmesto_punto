@@ -54,7 +54,9 @@ export const SWIFT_SOURCE = `//  LayoutFlip v1.1 — невидимый рези
 //  • окно настроек: запись хоткея — сочетание ИЛИ одна клавиша;
 //  • тихий щелчок при конвертации (NSSound "Tink");
 //  • эффект «быстро стёр — напечатал» (посимвольный ввод через CGEvent);
-//  • автозагрузка (SMAppService) и переключатель иконки в Dock.
+//  • автозагрузка (SMAppService) и переключатель иконки в Dock;
+//  • после конвертации раскладка ввода переключается на целевую (TIS API),
+//    чтобы дальнейший набор шёл уже в новой раскладке.
 
 import AppKit
 import ServiceManagement
@@ -78,6 +80,11 @@ final class Settings {
     var showDockIcon: Bool {
         get { d.bool(forKey: "dockIcon") }
         set { d.set(newValue, forKey: "dockIcon") }
+    }
+    /// После конвертации переключать раскладку ввода на целевую.
+    var autoSwitchLayout: Bool {
+        get { d.object(forKey: "autoSwitch") as? Bool ?? true }
+        set { d.set(newValue, forKey: "autoSwitch") }
     }
     /// keyCode горячей клавиши; -1 = «только модификаторы» (по умолчанию ⌘⌥).
     var hotKeyCode: Int {
@@ -221,6 +228,11 @@ final class Flipper {
                     NSSound(named: "Tink")?.play()                        // тихий щелчок
                 }
             }
+
+            // раскладка ввода → целевая: слово было кириллицей ⇒ дальше печатаем на English, и наоборот
+            if Settings.shared.autoSwitchLayout {
+                InputSources.select(cyrillic: !Layout.isCyrillic(word))
+            }
             self.restoreClipboard(savedString)
         }
     }
@@ -268,6 +280,40 @@ final class Flipper {
     }
 }
 
+// MARK: - Переключение раскладки ввода
+
+/// Активирует системный источник ввода (как ⌃Space, но программно),
+/// чтобы дальнейший набор шёл в раскладке, соответствующей конвертации.
+enum InputSources {
+
+    static func select(cyrillic: Bool) {
+        let sources = TISCreateInputSourceList(nil, false).takeRetainedValue() as? [TISInputSource] ?? []
+
+        func property(_ s: TISInputSource, _ key: CFString) -> String {
+            guard let raw = TISGetInputSourceProperty(s, key) else { return "" }
+            return Unmanaged<CFString>.fromOpaque(raw).takeUnretainedValue() as String
+        }
+        func isSelectable(_ s: TISInputSource) -> Bool {
+            guard let raw = TISGetInputSourceProperty(s, kTISPropertyInputSourceIsSelectCapable) else { return false }
+            return Unmanaged<CFBoolean>.fromOpaque(raw).takeUnretainedValue() == kCFBooleanTrue
+        }
+
+        let target = sources.first { s in
+            guard isSelectable(s) else { return false }
+            let id = property(s, kTISPropertyInputSourceID).lowercased()
+            let name = property(s, kTISPropertyLocalizedName).lowercased()
+            if cyrillic {
+                return id.contains("russian") || name.contains("русская")
+            } else {
+                return id == "com.apple.keylayout.abc"
+                    || id == "com.apple.keylayout.us"
+                    || name == "английская"
+            }
+        }
+        if let target { TISSelectInputSource(target) }
+    }
+}
+
 // MARK: - Окно настроек
 
 final class PreferencesWindow: NSPanel {
@@ -278,7 +324,7 @@ final class PreferencesWindow: NSPanel {
     private let hotKeyLabel = NSTextField(labelWithString: "")
 
     init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 430, height: 300),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 430, height: 340),
                    styleMask: [.titled, .closable], backing: .buffered, defer: false)
         title = "LayoutFlip — настройки"
         isFloatingPanel = true
@@ -305,6 +351,8 @@ final class PreferencesWindow: NSPanel {
                                             key: "sound", initial: Settings.shared.soundEnabled))
         stack.addArrangedSubview(makeSwitch("Эффект «стереть и напечатать заново»",
                                             key: "retype", initial: Settings.shared.retypeEffect))
+        stack.addArrangedSubview(makeSwitch("Переключать раскладку ввода после конвертации",
+                                            key: "autoSwitch", initial: Settings.shared.autoSwitchLayout))
         stack.addArrangedSubview(makeSwitch("Иконка в Dock (иначе только строка меню)",
                                             key: "dockIcon", initial: Settings.shared.showDockIcon))
 
@@ -332,8 +380,9 @@ final class PreferencesWindow: NSPanel {
     @objc private func switchChanged(_ sender: NSButton) {
         let on = sender.state == .on
         switch sender.identifier?.rawValue {
-        case "sound":    Settings.shared.soundEnabled = on
-        case "retype":   Settings.shared.retypeEffect = on
+        case "sound":      Settings.shared.soundEnabled = on
+        case "retype":     Settings.shared.retypeEffect = on
+        case "autoSwitch": Settings.shared.autoSwitchLayout = on
         case "dockIcon":
             Settings.shared.showDockIcon = on
             NSApp.setActivationPolicy(on ? .regular : .accessory)
@@ -579,6 +628,10 @@ export const FAQ_ITEMS: Array<{ q: string; a: string }> = [
   {
     q: "Что за «квик-квик» при конвертации?",
     a: "Эффект из настроек: вместо мгновенной вставки утилита стирает слово (⌥⌫) и печатает новое посимвольно через CGEventKeyboardSetUnicodeString со скоростью ~70 знаков в секунду — визуально слово будто быстро перепечатали. Сопровождается тихим системным щелчком «Tink». Оба пункта отключаются в настройках.",
+  },
+  {
+    q: "Правда ли переключится сама раскладка ввода?",
+    a: "Да. После конвертации утилита находит среди включённых источников ввода Русский (для набора кириллицы) или ABC/US (для латиницы) через TISCreateInputSourceList и активирует его TISSelectInputSource — то же самое, что нажать ⌃Space, только автоматически. Дальше вы печатаете уже в новой раскладке. Поведение выключается одной галочкой в настройках; если нужной раскладки нет в системе, утилита просто ничего не трогает.",
   },
   {
     q: "Будет ли работать в полях пароля и в терминале?",

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { convertWord, flipWordAt, type Direction } from "../lib/layout";
+import { convertWord, flipWordAt, KEY_TO_RU, RU_TO_KEY, type Direction } from "../lib/layout";
 
 interface DemoProps {
   paused: boolean;
@@ -16,8 +16,10 @@ interface LogEntry {
   to?: string;
   direction?: Direction;
   note?: string;
-  kind: "flip" | "pause" | "noop";
+  kind: "flip" | "pause" | "noop" | "layout";
 }
+
+type LayoutId = "ru" | "en";
 
 const SAMPLES = ["ghbdtn", "привет", "rfr ltkf", "cnhfyysq", "ЙЦУКЕН"];
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -57,17 +59,22 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
   const [busy, setBusy] = useState(false);
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem("lf:sound") !== "0");
   const [retypeOn, setRetypeOn] = useState(() => localStorage.getItem("lf:retype") !== "0");
+  const [autoSwitch, setAutoSwitch] = useState(() => localStorage.getItem("lf:autoswitch") !== "0");
+  const [layout, setLayout] = useState<LayoutId | null>(null);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const animToken = useRef(0);
   const busyRef = useRef(false);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.userAgent);
 
   useEffect(() => {
-    localStorage.setItem("lf:sound", soundOn ? "1" : "0");
-  }, [soundOn]);
-  useEffect(() => {
-    localStorage.setItem("lf:retype", retypeOn ? "1" : "0");
-  }, [retypeOn]);
+    try {
+      localStorage.setItem("lf:sound", soundOn ? "1" : "0");
+      localStorage.setItem("lf:retype", retypeOn ? "1" : "0");
+      localStorage.setItem("lf:autoswitch", autoSwitch ? "1" : "0");
+    } catch {
+      /* приватный режим — настройки не сохранятся */
+    }
+  }, [soundOn, retypeOn, autoSwitch]);
 
   useEffect(() => {
     if (resetToken > 0) {
@@ -77,6 +84,7 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
       setValue("");
       setCaret(0);
       setBusy(false);
+      setLayout(null);
     }
   }, [resetToken]);
 
@@ -136,8 +144,15 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
     onFlip();
     pushLog({ kind: "flip", from: res.from, to: res.result, direction: res.direction });
 
+    // как в нативной версии: после конвертации раскладка ввода переключается
+    if (autoSwitch) {
+      const next: LayoutId = res.direction === "en→ru" ? "ru" : "en";
+      setLayout(next);
+      pushLog({ kind: "layout", note: `раскладка ввода → ${next === "ru" ? "РУССКАЯ" : "АНГЛИЙСКАЯ"}` });
+    }
+
     if (retypeOn) {
-      await playRetype(before, "", tail, res.from, res.result, res.caret);
+      await playRetype(before, tail, res.from, res.result, res.caret);
       tick(soundOn, 940, 0.05, 0.08); // финальный мягкий «ток»
     } else {
       setValue(res.text);
@@ -152,10 +167,36 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
     }
   };
 
+  const insertAtCaret = (ch: string) => {
+    const ta = taRef.current;
+    const start = ta ? ta.selectionStart ?? caret : caret;
+    const end = ta ? ta.selectionEnd ?? start : start;
+    const next = value.slice(0, start) + ch + value.slice(end);
+    const pos = start + ch.length;
+    setValue(next);
+    setCaret(pos);
+    requestAnimationFrame(() => {
+      if (ta) {
+        ta.focus();
+        ta.setSelectionRange(pos, pos);
+      }
+    });
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey && e.altKey) || (e.ctrlKey && e.altKey)) {
       e.preventDefault();
       void doFlip();
+      return;
+    }
+    if (layout && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // имитация переключённой раскладки ОС: физические клавиши дают буквы новой раскладки
+      const lower = e.key.toLowerCase();
+      const mapped = layout === "ru" ? KEY_TO_RU[lower] : RU_TO_KEY[lower];
+      const ch = mapped ? (e.key === lower ? mapped : mapped.toUpperCase()) : e.key;
+      e.preventDefault();
+      insertAtCaret(ch);
+      onKey(ch);
       return;
     }
     if (e.key.length === 1) onKey(e.key);
@@ -227,7 +268,32 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
                   <path d="m2 10.5 2.7 2.7a1 1 0 0 0 1.4 0l3-3a1 1 0 0 0 0-1.4l-2.7-2.7a1 1 0 0 0-1.4 0l-3 3a1 1 0 0 0 0 1.4Z" fill="currentColor" fillOpacity="0.15" />
                 </svg>
               </button>
+              <button
+                onClick={() => setAutoSwitch((v) => !v)}
+                aria-pressed={autoSwitch}
+                title={autoSwitch ? "После конвертации раскладка ввода переключается на целевую" : "Раскладка ввода не меняется"}
+                className={`p-1.5 rounded-md border transition-all ${
+                  autoSwitch ? "border-brass-500/40 text-brass-300 bg-brass-500/10" : "border-ink-600 text-mist-500 hover:text-mist-300"
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="1.5" y="4" width="13" height="8" rx="1.5" />
+                  <path d="M3.5 6.5h1M6 6.5h1M8.5 6.5h1M11 6.5h1.5M3.5 9.5h.5M5.5 9.5h5M12 9.5h.5" />
+                </svg>
+              </button>
             </span>
+            {layout && (
+              <button
+                onClick={() => {
+                  setLayout((l) => (l === "ru" ? "en" : "ru"));
+                  tick(soundOn, 700, 0.04, 0.05);
+                }}
+                title="Текущая раскладка ввода после конвертации. Клик — переключить вручную (имитация ⌃Space)"
+                className="font-mono text-[10px] tracking-[0.14em] px-2 py-1 rounded-md border border-brass-500/40 text-brass-300 bg-brass-500/10 hover:bg-brass-500/25 transition-colors"
+              >
+                раскладка: {layout === "ru" ? "РУС" : "ENG"}
+              </button>
+            )}
             <span className="flex items-center gap-1.5">
               <span className={`inline-block w-1.5 h-1.5 rounded-full ${paused ? "bg-brass-400" : "bg-jade-400 pulse-dot"}`} />
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-mist-400">
@@ -317,7 +383,7 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
               <circle cx="8" cy="8" r="6.5" />
               <path d="M8 7.2v3.6M8 5v.2" />
             </svg>
-            Кнопки справа в шапке окна: звук щелчка и эффект «стереть → напечатать» — как в настройках нативной утилиты.
+            Кнопки справа в шапке окна: звук щелчка, эффект «стереть → напечатать» и смена раскладки после конвертации — как в настройках нативной утилиты. После конвертации клавиши печатают уже в новой раскладке (бейдж «раскладка: РУС/ENG»).
           </p>
         </div>
       </div>
@@ -347,7 +413,10 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
                   </span>
                 )}
                 {entry.kind !== "flip" && (
-                  <span className={entry.kind === "pause" ? "text-brass-400" : "text-mist-400"}>{entry.note}</span>
+                  <span className={entry.kind === "pause" ? "text-brass-400" : entry.kind === "layout" ? "text-jade-300" : "text-mist-400"}>
+                    {entry.kind === "layout" && <span className="text-mist-500">⇄ </span>}
+                    {entry.note}
+                  </span>
                 )}
               </li>
             ))}

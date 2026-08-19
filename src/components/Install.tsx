@@ -110,7 +110,7 @@ export default function Install() {
 
             <div className="mt-4 rounded-lg border border-brass-500/25 bg-brass-500/5 px-4 py-3.5">
               <p className="text-sm text-mist-300 leading-relaxed">
-                <span className="text-brass-300 font-semibold">Автозагрузка</span> вшита в код: при первом запуске утилита регистрирует себя через <span className="font-mono text-[12px] text-jade-300">SMAppService</span>. <span className="text-brass-300 font-semibold">Ярлык в Launchpad</span> даёт установка в /Applications (LSUIElement не ставим — невидимость обеспечивает <span className="font-mono text-[12px] text-jade-300">.accessory</span>-политика). Хоткей, звук и «квик-квик» переключаются в окне настроек: ⇄ → Настройки…
+                <span className="text-brass-300 font-semibold">Автозагрузка</span> вшита в код: при первом запуске утилита регистрирует себя через <span className="font-mono text-[12px] text-jade-300">SMAppService</span>. <span className="text-brass-300 font-semibold">Ярлык в Launchpad</span> даёт установка в /Applications (LSUIElement не ставим — невидимость обеспечивает <span className="font-mono text-[12px] text-jade-300">.accessory</span>-политика). Хоткей, звук, «квик-квик» и переключение раскладки ввода после конвертации — всё переключается в окне настроек: ⇄ → Настройки…
               </p>
             </div>
           </Reveal>
