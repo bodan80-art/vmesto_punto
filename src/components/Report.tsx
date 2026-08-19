@@ -39,9 +39,14 @@ const AUDIT: Array<{ target: string; detail: string; verdict: ReactNode }> = [
     verdict: <Verdict warn="1 advisory · dev-only" />,
   },
   {
-    target: "Нативное приложение",
+    target: "Нативное приложение (macOS)",
     detail: "Сторонних зависимостей нет вообще — только AppKit, Carbon.HIToolbox и ServiceManagement. Сетевой активности ноль. Единственное разрешение — «Универсальный доступ»; буфер обмена восстанавливается после каждой конвертации.",
     verdict: <Verdict ok="0 зависимостей" />,
+  },
+  {
+    target: "Версия для Windows 11",
+    detail: "Единственная зависимость — интерпретатор AutoHotkey v2 (GPL, открытый код), ставится через winget. Скрипт не делает сетевых запросов; автозагрузка — стандартный ключ HKCU\\Run. Для работы в elevated-окнах рекомендуется компиляция Ahk2Exe с манифестом UIAccess.",
+    verdict: <Verdict warn="1 зависимость · open source" />,
   },
 ];
 

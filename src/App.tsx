@@ -4,7 +4,7 @@ import Keyboard from "./components/Keyboard";
 import Demo from "./components/Demo";
 import HowItWorks from "./components/HowItWorks";
 import Rules from "./components/Rules";
-import CodeSection from "./components/CodeSection";
+import CodeSection, { MAC_FILES, WIN_FILES, type PlatformDef } from "./components/CodeSection";
 import Install from "./components/Install";
 import Report from "./components/Report";
 import Faq from "./components/Faq";
@@ -42,7 +42,7 @@ function Hero({ lastKey }: { lastKey: string | null }) {
         <div>
           <Reveal>
             <p className="font-mono text-[11px] sm:text-[12px] uppercase tracking-[0.28em] text-brass-400">
-              фоновый резидент · macOS 13+ · apple silicon
+              фоновый резидент · macOS 13+ и windows 11 · офлайн, без подписок
             </p>
           </Reveal>
           <Reveal delay={90}>
@@ -140,6 +140,21 @@ function Marquee() {
   );
 }
 
+const PLATFORMS: PlatformDef[] = [
+  {
+    id: "mac",
+    label: "macOS",
+    tagline: "Swift · строка меню · SMAppService",
+    files: MAC_FILES,
+  },
+  {
+    id: "win",
+    label: "Windows 11",
+    tagline: "AutoHotkey v2 · трей · winget",
+    files: WIN_FILES,
+  },
+];
+
 export default function App() {
   const [paused, setPaused] = useState(false);
   const [flipCount, setFlipCount] = useState(readCount);
@@ -208,7 +223,7 @@ export default function App() {
 
         <HowItWorks />
         <Rules />
-        <CodeSection />
+        <CodeSection platforms={PLATFORMS} />
         <Install />
         <Report />
         <Faq />

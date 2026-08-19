@@ -21,8 +21,8 @@ export default function Footer() {
           </nav>
         </div>
         <div className="mt-10 pt-6 border-t border-ink-800 flex flex-wrap items-center gap-x-6 gap-y-3 text-[12px] font-mono text-mist-500">
-          <span>LayoutFlip v1.0.2</span>
-          <span>macOS 13+ · Apple Silicon / Intel</span>
+          <span>LayoutFlip v1.2</span>
+          <span>macOS 13+ · Windows 11</span>
           <span className="inline-flex items-center gap-1.5">
             хоткей <kbd className="kbd">⌘</kbd><kbd className="kbd">⌥</kbd>
           </span>

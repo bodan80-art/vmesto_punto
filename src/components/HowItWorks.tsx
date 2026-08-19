@@ -96,7 +96,7 @@ export default function HowItWorks() {
       <SectionHead
         index="02"
         title="Шесть шагов за 250 миллисекунд"
-        lead="Никакой магии — только штатные механизмы macOS: строка меню, глобальные события клавиатуры, синтез нажатий, таблица соответствия клавиш и системный выбор источника ввода."
+        lead="Никакой магии — только штатные механизмы системы: строка меню, глобальные события клавиатуры, синтез нажатий, таблица соответствия клавиш и системный выбор источника ввода. Ниже — механика macOS-версии; Windows-версия повторяет те же шесть шагов средствами AutoHotkey v2: SendInput, LoadKeyboardLayout, реестр автозагрузки."
       />
       <ol className="relative space-y-4 sm:space-y-5">
         <span className="absolute left-[27px] sm:left-[31px] top-4 bottom-6 w-px border-l border-dashed border-ink-600" aria-hidden="true" />
