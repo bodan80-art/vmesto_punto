@@ -8,6 +8,7 @@ import CodeSection, { MAC_FILES, WIN_FILES, type PlatformDef } from "./component
 import Install from "./components/Install";
 import Report from "./components/Report";
 import Faq from "./components/Faq";
+import QuickStart from "./components/QuickStart";
 import Footer from "./components/Footer";
 import Reveal from "./components/Reveal";
 import SectionHead from "./components/SectionHead";
@@ -202,6 +203,8 @@ export default function App() {
       </main>
 
       <Marquee />
+
+      <QuickStart />
 
       <main className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 space-y-24 sm:space-y-32 py-24 sm:py-28">
         <section id="demo" className="scroll-mt-24">
