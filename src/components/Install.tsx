@@ -1,7 +1,10 @@
 import { useState } from "react";
 import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
-import { INSTALL_COMMANDS, SWIFT_SOURCE, PLIST_SOURCE, BUILD_SOURCE } from "../lib/sources";
+import { INSTALL_COMMANDS, LAYOUT_SWIFT, SWIFT_SOURCE, PLIST_SOURCE, BUILD_SOURCE, TESTS_SOURCE } from "../lib/sources";
+
+const ICON_URL =
+  "https://image.qwenlm.ai/generated-images/63822e08-31c5-471d-a88c-40f28152b40c/_result.png";
 
 function download(name: string, content: string) {
   const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
@@ -39,9 +42,11 @@ function CopyChip({ text }: { text: string }) {
 }
 
 const FILES_TO_SAVE: Array<{ name: string; content: string }> = [
+  { name: "Layout.swift", content: LAYOUT_SWIFT },
   { name: "main.swift", content: SWIFT_SOURCE },
   { name: "Info.plist", content: PLIST_SOURCE },
   { name: "build.sh", content: BUILD_SOURCE },
+  { name: "Tests.swift", content: TESTS_SOURCE },
 ];
 
 export default function Install() {
@@ -49,8 +54,8 @@ export default function Install() {
     <section id="install" className="scroll-mt-24">
       <SectionHead
         index="05"
-        title="Установка за четыре минуты"
-        lead="Понадобится только Терминал и Command Line Tools. Никакого Xcode, никаких подписок разработчика — обычная ad-hoc сборка на вашем Mac."
+        title="Установка за пять минут"
+        lead="Понадобится только Терминал и Command Line Tools. Никакого Xcode, никаких подписок разработчика — обычная ad-hoc сборка. На выходе: ярлык в Launchpad, автозагрузка, настраиваемый хоткей, щелчок и «квик-квик»."
       />
 
       <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-10">
@@ -58,7 +63,7 @@ export default function Install() {
         <div className="lg:sticky lg:top-24 self-start">
           <Reveal>
             <p className="text-mist-300 leading-relaxed">
-              Сохраните три файла из раздела <a href="#code" className="text-brass-300 underline decoration-brass-500/40 underline-offset-4 hover:decoration-brass-300 transition-colors">«Исходник»</a> в одну папку. Затем выполните команды справа — скрипт скомпилирует Swift, соберёт пакет <span className="font-mono text-[13px] text-jade-300">LayoutFlip.app</span> и подпишет его ad-hoc подписью.
+              Сохраните пять файлов из раздела <a href="#code" className="text-brass-300 underline decoration-brass-500/40 underline-offset-4 hover:decoration-brass-300 transition-colors">«Исходник»</a> и иконку ниже в одну папку. Затем выполните команды справа — скрипт прогонит юнит-тесты, скомпилирует Swift, нарежет <span className="font-mono text-[13px] text-jade-300">AppIcon.icns</span>, соберёт пакет <span className="font-mono text-[13px] text-jade-300">LayoutFlip.app</span> и подпишет его ad-hoc подписью.
             </p>
             <div className="mt-6 space-y-2.5">
               {FILES_TO_SAVE.map((f) => (
@@ -78,9 +83,34 @@ export default function Install() {
                 </div>
               ))}
             </div>
-            <div className="mt-6 rounded-lg border border-brass-500/25 bg-brass-500/5 px-4 py-3.5">
+            {/* иконка приложения */}
+            <div className="mt-6 flex items-center gap-4 rounded-lg border border-ink-600 bg-ink-850 px-4 py-3.5">
+              <img
+                src={ICON_URL}
+                alt="Иконка LayoutFlip"
+                width="56"
+                height="56"
+                className="rounded-[14px] shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-1 ring-ink-600 transition-transform hover:scale-105"
+              />
+              <div className="min-w-0">
+                <p className="font-mono text-sm text-mist-100">icon_1024.png</p>
+                <p className="text-[12px] text-mist-500">build.sh нарежет из неё AppIcon.icns — ярлык для Launchpad (подойдёт любая PNG 1024×1024)</p>
+              </div>
+              <a
+                href={ICON_URL}
+                download="icon_1024.png"
+                target="_blank"
+                rel="noreferrer"
+                className="ml-auto shrink-0 inline-flex items-center gap-1.5 font-mono text-[11px] text-mist-400 hover:text-jade-300 transition-colors"
+              >
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2" /><path d="M2.5 13.5h11" /></svg>
+                скачать
+              </a>
+            </div>
+
+            <div className="mt-4 rounded-lg border border-brass-500/25 bg-brass-500/5 px-4 py-3.5">
               <p className="text-sm text-mist-300 leading-relaxed">
-                <span className="text-brass-300 font-semibold">Автозагрузка</span> вшита в код: при первом запуске утилита регистрирует себя через <span className="font-mono text-[12px] text-jade-300">SMAppService</span> и стартует при каждом входе в систему. Отключается в Настройках → Основные → Объекты входа.
+                <span className="text-brass-300 font-semibold">Автозагрузка</span> вшита в код: при первом запуске утилита регистрирует себя через <span className="font-mono text-[12px] text-jade-300">SMAppService</span>. <span className="text-brass-300 font-semibold">Ярлык в Launchpad</span> даёт установка в /Applications (LSUIElement не ставим — невидимость обеспечивает <span className="font-mono text-[12px] text-jade-300">.accessory</span>-политика). Хоткей, звук и «квик-квик» переключаются в окне настроек: ⇄ → Настройки…
               </p>
             </div>
           </Reveal>

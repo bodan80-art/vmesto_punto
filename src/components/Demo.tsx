@@ -20,22 +20,63 @@ interface LogEntry {
 }
 
 const SAMPLES = ["ghbdtn", "привет", "rfr ltkf", "cnhfyysq", "ЙЦУКЕН"];
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 let logId = 1;
+
+// ---------- тихий «щелчок» на WebAudio (как Tink в macOS) ----------
+let audioCtx: AudioContext | null = null;
+function tick(enabled: boolean, freq: number, gain: number, dur: number) {
+  if (!enabled) return;
+  try {
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    audioCtx = audioCtx ?? new Ctor();
+    if (audioCtx.state === "suspended") void audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch {
+    /* без звука — не страшно */
+  }
+}
 
 export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: DemoProps) {
   const [value, setValue] = useState("");
   const [caret, setCaret] = useState(0);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [flash, setFlash] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => localStorage.getItem("lf:sound") !== "0");
+  const [retypeOn, setRetypeOn] = useState(() => localStorage.getItem("lf:retype") !== "0");
   const taRef = useRef<HTMLTextAreaElement | null>(null);
+  const animToken = useRef(0);
+  const busyRef = useRef(false);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.userAgent);
 
   useEffect(() => {
+    localStorage.setItem("lf:sound", soundOn ? "1" : "0");
+  }, [soundOn]);
+  useEffect(() => {
+    localStorage.setItem("lf:retype", retypeOn ? "1" : "0");
+  }, [retypeOn]);
+
+  useEffect(() => {
     if (resetToken > 0) {
+      animToken.current++;
+      busyRef.current = false;
       setLog([]);
       setValue("");
       setCaret(0);
+      setBusy(false);
     }
   }, [resetToken]);
 
@@ -44,7 +85,37 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
     setLog((prev) => [{ id: logId++, time, ...entry }, ...prev].slice(0, 40));
   };
 
-  const doFlip = () => {
+  /** «Квик-квик»: быстро стереть старое слово и напечатать новое. */
+  const playRetype = async (before: string, tail: string, from: string, to: string, finalCaret: number) => {
+    const token = ++animToken.current;
+    busyRef.current = true;
+    setBusy(true);
+    // стираем посимвольно
+    for (let len = from.length; len >= 0; len--) {
+      if (animToken.current !== token) return;
+      const next = before + from.slice(0, len) + tail;
+      setValue(next);
+      setCaret(before.length + len);
+      if (len > 0) tick(soundOn, 820 + len * 14, 0.018, 0.02);
+      await wait(14);
+    }
+    // печатаем новое посимвольно
+    for (let i = 1; i <= to.length; i++) {
+      if (animToken.current !== token) return;
+      const next = before + to.slice(0, i) + tail;
+      setValue(next);
+      setCaret(before.length + i);
+      tick(soundOn, 1650 + (i % 5) * 60, 0.022, 0.02);
+      await wait(22);
+    }
+    if (animToken.current !== token) return;
+    setCaret(finalCaret);
+    busyRef.current = false;
+    setBusy(false);
+  };
+
+  const doFlip = async () => {
+    if (busy || busyRef.current) return;
     const ta = taRef.current;
     const pos = ta ? ta.selectionStart ?? value.length : value.length;
     if (paused) {
@@ -56,23 +127,35 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
       pushLog({ kind: "noop", note: "нет слова под курсором или конвертировать нечего" });
       return;
     }
-    setValue(res.text);
-    setCaret(res.caret);
-    requestAnimationFrame(() => {
-      if (ta) {
-        ta.focus();
-        ta.setSelectionRange(res.caret, res.caret);
-      }
-    });
+
+    const startIdx = pos - res.from.length;
+    const before = value.slice(0, startIdx);
+    const tail = value.slice(pos);
+
     setFlash((f) => f + 1);
     onFlip();
     pushLog({ kind: "flip", from: res.from, to: res.result, direction: res.direction });
+
+    if (retypeOn) {
+      await playRetype(before, "", tail, res.from, res.result, res.caret);
+      tick(soundOn, 940, 0.05, 0.08); // финальный мягкий «ток»
+    } else {
+      setValue(res.text);
+      setCaret(res.caret);
+      tick(soundOn, 1250, 0.05, 0.06); // одиночный щелчок, как Tink
+      requestAnimationFrame(() => {
+        if (ta) {
+          ta.focus();
+          ta.setSelectionRange(res.caret, res.caret);
+        }
+      });
+    }
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey && e.altKey) || (e.ctrlKey && e.altKey)) {
       e.preventDefault();
-      doFlip();
+      void doFlip();
       return;
     }
     if (e.key.length === 1) onKey(e.key);
@@ -104,13 +187,52 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
           <span className="w-3 h-3 rounded-full bg-[#ff6159] border border-black/20" />
           <span className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-black/20" />
           <span className="w-3 h-3 rounded-full bg-[#28c840] border border-black/20" />
-          <span className="ml-3 font-mono text-[11px] text-mist-500 tracking-wide">
+          <span className="ml-3 font-mono text-[11px] text-mist-500 tracking-wide hidden sm:block">
             песочница — представьте, что это «Заметки» или Slack
           </span>
-          <span className="ml-auto flex items-center gap-1.5">
-            <span className={`inline-block w-1.5 h-1.5 rounded-full ${paused ? "bg-brass-400" : "bg-jade-400 pulse-dot"}`} />
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-mist-400">
-              {paused ? "пауза" : "listening"}
+          <span className="ml-auto flex items-center gap-3">
+            {/* настройки эффекта */}
+            <span className="flex items-center gap-1">
+              <button
+                onClick={() => setSoundOn((v) => !v)}
+                aria-pressed={soundOn}
+                title={soundOn ? "Щелчок включён" : "Щелчок выключен"}
+                className={`p-1.5 rounded-md border transition-all ${
+                  soundOn ? "border-brass-500/40 text-brass-300 bg-brass-500/10" : "border-ink-600 text-mist-500 hover:text-mist-300"
+                }`}
+              >
+                {soundOn ? (
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2.5 6v4h2.5L8.5 13V3L5 6H2.5Z" fill="currentColor" stroke="none" />
+                    <path d="M10.8 5.5a3.5 3.5 0 0 1 0 5" />
+                    <path d="M12.6 3.8a6 6 0 0 1 0 8.4" />
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2.5 6v4h2.5L8.5 13V3L5 6H2.5Z" fill="currentColor" stroke="none" />
+                    <path d="m10.8 6.2 3.6 3.6M14.4 6.2l-3.6 3.6" />
+                  </svg>
+                )}
+              </button>
+              <button
+                onClick={() => setRetypeOn((v) => !v)}
+                aria-pressed={retypeOn}
+                title={retypeOn ? "Эффект «стереть и напечатать» включён" : "Мгновенная вставка"}
+                className={`p-1.5 rounded-md border transition-all ${
+                  retypeOn ? "border-jade-500/40 text-jade-300 bg-jade-500/10" : "border-ink-600 text-mist-500 hover:text-mist-300"
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 2.5h8M6 6h8M6 9.5h5" opacity="0.55" />
+                  <path d="m2 10.5 2.7 2.7a1 1 0 0 0 1.4 0l3-3a1 1 0 0 0 0-1.4l-2.7-2.7a1 1 0 0 0-1.4 0l-3 3a1 1 0 0 0 0 1.4Z" fill="currentColor" fillOpacity="0.15" />
+                </svg>
+              </button>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className={`inline-block w-1.5 h-1.5 rounded-full ${paused ? "bg-brass-400" : "bg-jade-400 pulse-dot"}`} />
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-mist-400">
+                {paused ? "пауза" : busy ? "печатаю…" : "listening"}
+              </span>
             </span>
           </span>
         </div>
@@ -130,14 +252,17 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
           {/* панель под полем */}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
-              onClick={doFlip}
-              className="group inline-flex items-center gap-2 rounded-lg bg-brass-400 px-4 py-2 text-sm font-semibold text-ink-950 transition-all hover:bg-brass-300 active:translate-y-px shadow-[0_6px_20px_rgba(255,180,84,0.25)]"
+              onClick={() => void doFlip()}
+              disabled={busy}
+              className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all active:translate-y-px shadow-[0_6px_20px_rgba(255,180,84,0.25)] ${
+                busy ? "bg-brass-400/60 text-ink-950/60 cursor-wait" : "bg-brass-400 text-ink-950 hover:bg-brass-300"
+              }`}
             >
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 6.5h8.5M9 3.5l3 3-3 3" />
                 <path d="M13 9.5H4.5M7 6.5l-3 3 3 3" opacity="0.55" />
               </svg>
-              Перевернуть слово
+              {busy ? "Перепечатываю…" : "Перевернуть слово"}
               <span className="font-mono text-[11px] font-medium text-ink-950/70 bg-ink-950/10 rounded px-1.5 py-0.5">{hotkey}</span>
             </button>
 
@@ -146,6 +271,7 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
                 <button
                   key={s}
                   onClick={() => {
+                    if (busy) return;
                     const next = value ? `${value.replace(/\s+$/, "")} ${s}` : s;
                     setValue(next);
                     setCaret(next.length);
@@ -185,6 +311,14 @@ export default function Demo({ paused, flipCount, onFlip, onKey, resetToken }: D
               <span className="text-sm text-mist-500">начните печатать — покажу, во что превратится последнее слово</span>
             )}
           </div>
+
+          <p className="mt-3 text-[12px] text-mist-500 flex items-center gap-2">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="shrink-0 text-mist-500">
+              <circle cx="8" cy="8" r="6.5" />
+              <path d="M8 7.2v3.6M8 5v.2" />
+            </svg>
+            Кнопки справа в шапке окна: звук щелчка и эффект «стереть → напечатать» — как в настройках нативной утилиты.
+          </p>
         </div>
       </div>
 

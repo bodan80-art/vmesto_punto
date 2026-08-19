@@ -17,6 +17,7 @@ export default function Footer() {
             <a href="#how" className="hover:text-brass-300 transition-colors">Как работает</a>
             <a href="#code" className="hover:text-brass-300 transition-colors">Исходник</a>
             <a href="#install" className="hover:text-brass-300 transition-colors">Установка</a>
+            <a href="#report" className="hover:text-brass-300 transition-colors">Отчёт</a>
           </nav>
         </div>
         <div className="mt-10 pt-6 border-t border-ink-800 flex flex-wrap items-center gap-x-6 gap-y-3 text-[12px] font-mono text-mist-500">

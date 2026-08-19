@@ -5,7 +5,7 @@ import { FAQ_ITEMS } from "../lib/sources";
 export default function Faq() {
   return (
     <section className="scroll-mt-24">
-      <SectionHead index="06" title="Вопросы, которые задают первым делом" />
+      <SectionHead index="07" title="Вопросы, которые задают первым делом" />
       <div className="max-w-3xl divide-y divide-ink-700 border-y border-ink-700">
         {FAQ_ITEMS.map((item, i) => (
           <Reveal key={item.q} delay={i * 60}>

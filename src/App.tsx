@@ -6,6 +6,7 @@ import HowItWorks from "./components/HowItWorks";
 import Rules from "./components/Rules";
 import CodeSection from "./components/CodeSection";
 import Install from "./components/Install";
+import Report from "./components/Report";
 import Faq from "./components/Faq";
 import Footer from "./components/Footer";
 import Reveal from "./components/Reveal";
@@ -209,6 +210,7 @@ export default function App() {
         <Rules />
         <CodeSection />
         <Install />
+        <Report />
         <Faq />
       </main>
 

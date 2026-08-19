@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
-import { SWIFT_SOURCE, PLIST_SOURCE, BUILD_SOURCE } from "../lib/sources";
+import { LAYOUT_SWIFT, SWIFT_SOURCE, PLIST_SOURCE, BUILD_SOURCE, TESTS_SOURCE } from "../lib/sources";
 
 type Lang = "swift" | "xml" | "sh";
 
@@ -13,9 +13,11 @@ interface FileDef {
 }
 
 const FILES: FileDef[] = [
-  { name: "main.swift", lang: "swift", code: SWIFT_SOURCE, hint: "всё приложение — один файл" },
-  { name: "Info.plist", lang: "xml", code: PLIST_SOURCE, hint: "LSUIElement = невидимость" },
-  { name: "build.sh", lang: "sh", code: BUILD_SOURCE, hint: "сборка .app из терминала" },
+  { name: "Layout.swift", lang: "swift", code: LAYOUT_SWIFT, hint: "чистое ядро — покрыто тестами" },
+  { name: "main.swift", lang: "swift", code: SWIFT_SOURCE, hint: "настройки, хоткей, звук, «квик-квик»" },
+  { name: "Info.plist", lang: "xml", code: PLIST_SOURCE, hint: "иконка → ярлык в Launchpad" },
+  { name: "build.sh", lang: "sh", code: BUILD_SOURCE, hint: "тесты + сборка .app из терминала" },
+  { name: "Tests.swift", lang: "swift", code: TESTS_SOURCE, hint: "44 юнит-теста, без XCTest" },
 ];
 
 const RULES: Record<Lang, { re: RegExp; classes: string[] }> = {
@@ -101,7 +103,7 @@ export default function CodeSection() {
       <SectionHead
         index="04"
         title="Один файл Swift. Вся утилита."
-        lead="Полный исходник нативного приложения: строка меню, глобальный хоткей ⌘⌥, синтез нажатий, автозапуск через SMAppService. Скачайте три файла — и соберите за минуту."
+        lead="Полный исходник нативного приложения v1.1: строка меню, настраиваемый глобальный хоткей, звук, эффект перепечатывания, автозапуск через SMAppService, юнит-тесты. Пять файлов — и сборка за минуту."
       />
 
       <Reveal>
