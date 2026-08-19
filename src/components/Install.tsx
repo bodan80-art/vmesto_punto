@@ -15,6 +15,7 @@ import {
   ROOT_README,
 } from "../lib/sources";
 import { MAC_FILES, WIN_FILES } from "./CodeSection";
+import { downloadMacApp, fillMacAppFolder } from "../lib/appBundle";
 
 const ICON_URL =
   "https://image.qwenlm.ai/generated-images/63822e08-31c5-471d-a88c-40f28152b40c/_result.png";
@@ -103,6 +104,9 @@ export default function Install() {
       zip.file("README.md", ROOT_README);
       zip.file("install-macos.sh", macInstallSource(LAYOUT_SWIFT, SWIFT_SOURCE, PLIST_SOURCE, BUILD_SOURCE, TESTS_SOURCE));
 
+      // готовый файл программы — можно просто перетащить в «Программы»
+      await fillMacAppFolder(zip);
+
       const mac = zip.folder("macos");
       for (const f of MAC_FILES.slice(0, 5)) mac?.file(f.name, f.code);
       try {
@@ -141,7 +145,7 @@ export default function Install() {
               layoutflip-sources.zip
             </p>
             <p className="mt-1.5 text-sm text-mist-300 max-w-xl leading-relaxed">
-              8 файлов + иконка 1024×1024: macos/ (5 исходников Swift), windows/ (AutoHotkey v2 + PowerShell), два установщика «одной командой» и README. Собирается прямо в браузере, без сервера.
+              Всё сразу: готовый файл программы <b className="text-mist-100">LayoutFlip.app</b> (перетащить в «Программы»), исходники macOS и Windows, иконка, установщики «одной командой» и README. Собирается прямо в браузере, без сервера.
             </p>
           </div>
           <button
@@ -174,6 +178,22 @@ export default function Install() {
             </div>
 
             <div className="p-5 space-y-3 flex-1">
+              {/* рекомендуемый способ — готовый файл программы */}
+              <div className="rounded-lg border border-brass-500/40 bg-brass-500/10 px-4 py-3.5">
+                <p className="text-[12.5px] text-mist-100 leading-relaxed">
+                  <span className="font-semibold text-brass-300">Самый простой способ:</span> скачайте готовый файл программы <span className="font-mono">LayoutFlip.app</span>, перетащите в «Программы» и запустите. Без Терминала.
+                </p>
+                <button
+                  onClick={() => void downloadMacApp()}
+                  className="mt-2.5 inline-flex items-center gap-2 rounded-md bg-brass-400 text-ink-950 px-4 py-2 text-[12.5px] font-bold hover:bg-brass-300 active:translate-y-px transition-all"
+                >
+                  <svg width="13" height="13" viewBox="0 0 16 16" {...stroke} strokeWidth={1.9}><path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2" /><path d="M2.5 13.5h11" /></svg>
+                  Скачать LayoutFlip.app
+                </button>
+              </div>
+
+              <p className="text-[11px] uppercase tracking-[0.16em] text-mist-500 pt-1">или вручную через Терминал</p>
+
               {INSTALL_COMMANDS.slice(0, 3).map((step, i) => (
                 <div key={step.cmd} className="rounded-lg border border-ink-700 bg-ink-900/60 overflow-hidden">
                   <div className="flex items-center gap-2.5 px-3.5 pt-3">
