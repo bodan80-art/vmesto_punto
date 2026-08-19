@@ -3,24 +3,47 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
 
+declare global {
+  interface Window {
+    __LF_JS_RAN?: boolean;
+    __LF_JS_DRAWN?: boolean;
+    __LF_BOOT?: { stage: (text: string) => void; fail: (title: string, detail: string) => void };
+  }
+}
+
+const w = window as Window;
+w.__LF_JS_RAN = true;
+w.__LF_BOOT?.stage("этап 2/3: скрипт запущен, отрисовка…");
+
 const rootEl = document.getElementById("root");
+const bootEl = document.getElementById("boot");
+
+function removeBoot() {
+  if (bootEl && bootEl.parentNode) bootEl.parentNode.removeChild(bootEl);
+}
 
 if (!rootEl) {
-  document.body.innerHTML =
-    '<div style="color:#e9f1ea;font-family:sans-serif;padding:40px;">Ошибка: в index.html нет элемента #root.</div>';
+  w.__LF_BOOT?.fail(
+    "В разметке нет контейнера #root",
+    "HTML-шаблон повреждён: элемент <code>#root</code> не найден. Обновите страницу."
+  );
 } else {
   try {
-    // маркер для диагностики в index.html: бандл выполнен, React вызван
-    (window as unknown as { __LF_JS_RAN: boolean }).__LF_JS_RAN = true;
-    // createRoot().render() полностью заменяет заглушку #boot внутри #root
-    ReactDOM.createRoot(rootEl).render(<App />);
+    const root = ReactDOM.createRoot(rootEl);
+    root.render(<App />);
+    // двойной rAF: убираем заглушку только когда кадр с приложением реально нарисован
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        w.__LF_JS_DRAWN = true;
+        w.__LF_BOOT?.stage("этап 3/3: готово");
+        removeBoot();
+      })
+    );
   } catch (err) {
-    rootEl.innerHTML =
-      '<div style="color:#e9f1ea;font-family:sans-serif;padding:40px;max-width:640px;margin:0 auto;">' +
-      '<h2 style="margin:0 0 10px;">React не смог отрисовать приложение</h2>' +
-      "<p style=\"font-family:monospace;font-size:13px;color:#ffb454;\">" +
-      String(err) +
-      "</p></div>";
     console.error(err);
+    w.__LF_BOOT?.fail(
+      "React не смог отрисовать приложение",
+      "<code>" + String(err) + "</code><br>Попробуйте обновить страницу."
+    );
   }
 }
